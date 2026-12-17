@@ -98,3 +98,4 @@ flutter run
 # Build release APK
 powershell -ExecutionPolicy Bypass -File .\build_release.ps1
 ```
+# ios_version
