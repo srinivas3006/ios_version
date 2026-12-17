@@ -1,5 +1,21 @@
 # Varradhi (DailyBuzz) — Mobile Application
 
+## Get the iOS source
+
+For a fresh checkout, run these commands from a folder that has no existing `ios_version` directory.
+
+```sh
+git clone https://github.com/srinivas3006/ios_version.git
+cd ios_version
+```
+
+For an existing checkout, run `git remote -v` to confirm that `origin` points to
+`srinivas3006/ios_version`. If it points to a different project, keep that checkout
+and clone this repository separately. With local work saved, update this checkout using
+`git switch main` followed by `git pull --ff-only origin main`.
+
+See the [iOS setup guide](docs/ios/IOS_SETUP.md) for build instructions.
+
 A production-grade, full-featured Telugu & English news aggregation and citizen journalism platform built with Flutter. Wired to live REST APIs with realistic fallbacks, offline caching, and responsive interactions.
 
 ---

@@ -73,7 +73,7 @@ final class VideoWatermarkBridge: NSObject, FlutterPlugin {
             withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
           else { continue }
           let audioRange = try await audio.load(.timeRange)
-          let clipped = CMTimeRangeGetIntersection(range, audioRange)
+          let clipped = CMTimeRangeGetIntersection(range, otherRange: audioRange)
           if CMTimeCompare(clipped.duration, .zero) > 0 {
             try track.insertTimeRange(clipped, of: audio, at: clipped.start)
           }
