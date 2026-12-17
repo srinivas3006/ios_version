@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../services/sharing/share_sheet_origin.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../theme/app_theme.dart';
 
@@ -52,6 +53,7 @@ class _DailyGreetingWidgetState extends State<DailyGreetingWidget> {
   String get _quote => DailyGreetingWidget.quoteText(widget.quote);
 
   Future<void> _shareImage() async {
+    final shareOrigin = ShareSheetOrigin.resolve(context);
     if (_isSharing) return;
     setState(() => _isSharing = true);
 
@@ -65,6 +67,7 @@ class _DailyGreetingWidgetState extends State<DailyGreetingWidget> {
       await file.writeAsBytes(imageBytes);
 
       await Share.shareXFiles([XFile(file.path)],
+          sharePositionOrigin: shareOrigin,
           text: '$_heading\n$_quote\n\nShared via Vaaradhi App');
     } catch (e) {
       debugPrint("Error sharing image: $e");

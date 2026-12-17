@@ -1,0 +1,91 @@
+# iOS builds on Codemagic's macOS machines (no local Mac needed).
+#
+#   ios-check      every push to master: compiles iOS without signing.
+#   ios-testflight start by hand: signed build, uploaded to TestFlight.
+#
+# One-time setup in Codemagic (Team settings → Integrations → Developer Portal):
+# add an App Store Connect API key named "vaaradhi_asc", then fill in
+# APP_STORE_APPLE_ID below (App Store Connect → the app → App Information → Apple ID).
+
+workflows:
+  ios-check:
+    name: iOS compile check
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.44.6
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: master
+    scripts:
+      - name: Get packages
+        script: flutter pub get --enforce-lockfile
+      - name: Tests
+        script: flutter test --no-pub
+      - name: Static analysis
+        script: flutter analyze --no-pub --fatal-infos
+      - name: Validate iOS project configuration
+        script: |
+          python3 tool/ios_readiness.py
+          python3 -m unittest discover -s tool -p test_ios_readiness.py
+      - name: Build iOS (unsigned)
+        script: flutter build ios --release --no-codesign
+      - name: Compile and test iOS simulator
+        script: |
+          flutter build ios --simulator --debug --no-pub
+          bash tool/ios_simulator_tests.sh
+    artifacts:
+      - build/ios/iphoneos/*.app
+      - build/ios/native-tests-*.xcresult
+      - /tmp/xcodebuild_logs/*.log
+
+  ios-testflight:
+    name: iOS TestFlight
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: vaaradhi_asc
+    environment:
+      flutter: 3.44.6
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.vaaradhi.vaaradhi
+      vars:
+        APP_STORE_APPLE_ID: 0000000000 # TODO: the app's numeric Apple ID
+    scripts:
+      - name: Get packages
+        script: flutter pub get --enforce-lockfile
+      - name: Static analysis
+        script: flutter analyze --no-pub --fatal-infos
+      - name: Tests
+        script: flutter test --no-pub
+      - name: Validate signing inputs
+        script: |
+          python3 tool/ios_readiness.py
+          if [ "$APP_STORE_APPLE_ID" = "0000000000" ] || [ "$APP_STORE_APPLE_ID" = "0" ]; then
+            echo "Set APP_STORE_APPLE_ID to the app's numeric App Store Connect ID."
+            exit 1
+          fi
+      - name: Use the App Store signing profile
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          # TestFlight rejects a build number it has already seen.
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID")
+          flutter build ipa --release \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

@@ -1,0 +1,46 @@
+name: iOS unsigned validation
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.6'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: python3 tool/ios_readiness.py
+      - run: python3 -m unittest discover -s tool -p test_ios_readiness.py
+      - run: flutter analyze --no-pub --fatal-infos
+      - run: flutter test --no-pub
+      - name: Compile iPhone release without Apple credentials
+        run: flutter build ios --release --no-codesign --no-pub
+      - name: Compile iOS simulator
+        run: flutter build ios --simulator --debug --no-pub
+      - name: Run native simulator tests
+        run: bash tool/ios_simulator_tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-build-output
+          path: |
+            build/ios/iphoneos/*.app
+            build/ios/iphonesimulator/*.app
+            build/ios/native-tests-*.xcresult
+          if-no-files-found: warn

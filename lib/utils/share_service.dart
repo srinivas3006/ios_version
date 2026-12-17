@@ -21,6 +21,7 @@ import '../widgets/sharing/news_share_card.dart';
 import '../widgets/watermark/watermark_banner.dart';
 import '../core/utils/url_normalizer.dart';
 import '../services/sharing/share_content_builder.dart';
+import '../services/sharing/share_sheet_origin.dart';
 
 class ShareService {
   static final ScreenshotController _screenshotController =
@@ -147,9 +148,11 @@ class ShareService {
         result = await Share.shareXFiles(
           [XFile(file.path, mimeType: 'image/jpeg')],
           text: shareText,
+          sharePositionOrigin: ShareSheetOrigin.resolve(),
         );
       } else {
-        result = await Share.share(shareText);
+        result = await Share.share(shareText,
+            sharePositionOrigin: ShareSheetOrigin.resolve());
       }
       trackShare(article, result);
     } catch (e) {
@@ -639,6 +642,13 @@ class ShareService {
         }
       }
 
+      // iOS: an album needs full Photos access (NSPhotoLibraryUsageDescription,
+      // a broader prompt); add-only access saves straight to the library.
+      if (Platform.isIOS) {
+        await put();
+        return downloadSaved;
+      }
+
       // Tier 1: Try saving into the 'Vaaradhi' custom album.
       // Tier 2: If the OEM restricts custom album creation or folder ownership
       // conflicts occur on Android 13+ (e.g. MIUI/OneUI/ColorOS), seamlessly
@@ -685,10 +695,12 @@ class ShareService {
         await Share.shareXFiles(
           [XFile(file.path, mimeType: 'image/jpeg')],
           text: shareText,
+          sharePositionOrigin: ShareSheetOrigin.resolve(),
         );
         return true;
       } else {
-        await Share.share(shareText);
+        await Share.share(shareText,
+            sharePositionOrigin: ShareSheetOrigin.resolve());
         return true;
       }
     } catch (e) {
@@ -706,6 +718,7 @@ class ShareService {
 
   /// The story's video as a file that can be downloaded, or null: YouTube
   /// videos (their terms forbid it) and streams (HLS / DASH) are not.
+  /// Both iOS and Android stamp the logo through the native channel.
   static String? downloadableVideoUrl(NewsArticle article) {
     if (!article.isVideo) return null;
     final url = UrlNormalizer.normalize(article.effectiveVideoUrl);
@@ -721,14 +734,16 @@ class ShareService {
   }
 
   /// Downloads the story's video, stamps the Vaaradhi logo on it (on the
-  /// phone, Android Media3) and saves it to the gallery. An unbranded video
+  /// phone, using Media3 or AVFoundation) and saves it to the gallery. An unbranded video
   /// is never saved: if the logo cannot be added, the download fails.
   /// [onProgress] gets 0–1 while the file downloads, then null while the
   /// logo is added.
   static Future<int> downloadVideo(NewsArticle article,
       {void Function(double? progress)? onProgress}) async {
     final url = downloadableVideoUrl(article);
-    if (url == null || !Platform.isAndroid) return downloadFailed;
+    if (url == null || !(Platform.isAndroid || Platform.isIOS)) {
+      return downloadFailed;
+    }
     if (_isSharing) return downloadFailed;
     _isSharing = true;
     final dir = await getTemporaryDirectory();
@@ -768,7 +783,8 @@ class ShareService {
   /// Shares plain text or deep links via native share sheet.
   static Future<void> shareText(String text, {String? subject}) async {
     try {
-      await Share.share(text, subject: subject);
+      await Share.share(text,
+          subject: subject, sharePositionOrigin: ShareSheetOrigin.resolve());
     } catch (e) {
       debugPrint('Error sharing text: $e');
     }

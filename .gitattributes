@@ -1,0 +1,2 @@
+# macOS build helpers must remain executable by bash after Windows edits.
+*.sh text eol=lf

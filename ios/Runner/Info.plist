@@ -68,8 +68,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Vaaradhi uses the camera so you can take photos and videos for the news you report.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Vaaradhi uses the microphone to record sound in the videos you report.</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Vaaradhi saves the news posters you download to your photo library.</string>
+	<string>Vaaradhi saves the news posters and branded videos you download to your photo library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Vaaradhi lets you select photos and videos for your profile and citizen news reports.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -79,6 +91,18 @@
 			<array>
 				<!-- Firebase Phone Auth reCAPTCHA fallback: the encoded GOOGLE_APP_ID. -->
 				<string>app-1-730020121705-ios-6c0f54662ae211c3e626f8</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>com.vaaradhi.vaaradhi.deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- App links (DeepLinkBridge in AppDelegate.swift); same scheme as Android. -->
+				<string>varadhi</string>
+				<string>vaaradhi</string>
 			</array>
 		</dict>
 	</array>

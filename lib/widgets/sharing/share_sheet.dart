@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/sharing/content_share_service.dart';
 import '../../services/sharing/share_brand_config.dart';
 import '../../services/sharing/share_models.dart';
+import '../../services/sharing/share_sheet_origin.dart';
 import '../../theme/app_theme.dart';
 
 /// The one share sheet every Share button opens.
@@ -35,8 +36,8 @@ class _ShareSheetState extends State<ShareSheet> {
     setState(() => _busy = format);
 
     final messenger = ScaffoldMessenger.of(context);
-    final result =
-        await ContentShareService.share(widget.content, format: format);
+    final result = await ContentShareService.share(widget.content,
+        format: format, sharePositionOrigin: ShareSheetOrigin.resolve(context));
     if (!mounted) return;
     setState(() => _busy = null);
 
@@ -64,9 +65,8 @@ class _ShareSheetState extends State<ShareSheet> {
     messenger
       ..removeCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(result == ShareResult.shared
-            ? 'Link copied'
-            : 'Nothing to copy'),
+        content: Text(
+            result == ShareResult.shared ? 'Link copied' : 'Nothing to copy'),
         behavior: SnackBarBehavior.floating,
       ));
   }
@@ -162,8 +162,7 @@ class _ShareSheetState extends State<ShareSheet> {
         padding: const EdgeInsets.symmetric(vertical: 14),
         foregroundColor: AppColors.primary,
         side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)),
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: busy
           ? const SizedBox(

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
+import '../services/sharing/share_sheet_origin.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -21,6 +22,7 @@ class _InfoCardState extends State<InfoCard> {
   final ScreenshotController _screenshotController = ScreenshotController();
 
   Future<void> _shareAsPdf() async {
+    final shareOrigin = ShareSheetOrigin.resolve(context);
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -28,7 +30,8 @@ class _InfoCardState extends State<InfoCard> {
     );
 
     try {
-      final imageBytes = await _screenshotController.capture(delay: const Duration(milliseconds: 10));
+      final imageBytes = await _screenshotController.capture(
+          delay: const Duration(milliseconds: 10));
       if (imageBytes == null) throw Exception('Failed to capture');
 
       final pdf = pw.Document();
@@ -47,7 +50,8 @@ class _InfoCardState extends State<InfoCard> {
 
       if (mounted) Navigator.pop(context); // dismiss loading
 
-      await Share.shareXFiles([XFile(file.path)], text: widget.title);
+      await Share.shareXFiles([XFile(file.path)],
+          text: widget.title, sharePositionOrigin: shareOrigin);
     } catch (e) {
       if (mounted) Navigator.pop(context);
     }
@@ -77,11 +81,13 @@ class _InfoCardState extends State<InfoCard> {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.05),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
               ),
               child: Column(
                 children: [
-                  const Icon(Icons.auto_awesome, color: AppColors.primary, size: 48),
+                  const Icon(Icons.auto_awesome,
+                      color: AppColors.primary, size: 48),
                   const SizedBox(height: 16),
                   Text(
                     widget.title,

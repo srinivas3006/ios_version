@@ -2,7 +2,9 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
+import '../services/sharing/share_sheet_origin.dart';
+import '../services/sharing/content_share_service.dart';
+import '../services/sharing/share_content_builder.dart';
 
 import '../core/media/media_source.dart';
 import '../core/navigation/app_navigator.dart';
@@ -770,14 +772,8 @@ class _VideoCardItemState extends State<VideoCardItem>
 
   void _shareVideo() {
     HapticFeedback.lightImpact();
-    final link = widget.video.youtubeVideoId != null
-        ? 'https://youtube.com/watch?v=${widget.video.youtubeVideoId}'
-        : (widget.video.videoUrl ?? '');
-    SharePlus.instance.share(
-      ShareParams(
-          text:
-              'Check out this news video on Vaaradhi: ${widget.video.title}\n$link'),
-    );
+    ContentShareService.share(ShareContentBuilder.fromVideo(widget.video),
+        sharePositionOrigin: ShareSheetOrigin.resolve(context));
   }
 
   void _openCommentsBottomSheet() {

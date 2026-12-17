@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAM_ID.com.vaaradhi.vaaradhi"],
+        "components": [
+          { "/": "/article/*" },
+          { "/": "/poster/*" },
+          { "/": "/poll/*" },
+          { "/": "/ugc/*" },
+          { "/": "/video/*" },
+          { "/": "/short/*" }
+        ]
+      }
+    ]
+  }
+}

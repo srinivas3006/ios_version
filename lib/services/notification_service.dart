@@ -43,6 +43,7 @@ import '../models/app_notification.dart';
 import '../theme/app_theme.dart';
 import '../widgets/in_app_news_pill.dart';
 import 'api_service.dart';
+import 'fcm_token.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -148,7 +149,7 @@ class NotificationService {
         return;
       }
       final token =
-          await messaging.getToken().timeout(const Duration(seconds: 10));
+          await FcmToken.getToken().timeout(const Duration(seconds: 10));
       if (token != null && token.isNotEmpty) {
         AppState.instance.fcmToken = token;
         await ApiService.instance.updateFcmToken(token);
@@ -374,7 +375,7 @@ class NotificationService {
         // Known to hang without network or Play Services. A missing token is
         // recoverable — onTokenRefresh below still delivers one later.
         final token = AppState.instance.pushNotificationsEnabled
-            ? await messaging.getToken().timeout(const Duration(seconds: 3))
+            ? await FcmToken.getToken().timeout(const Duration(seconds: 3))
             : null;
         if (kDebugMode) {
           debugPrint('[Notifications] token acquired: ${token != null}');
@@ -524,7 +525,7 @@ class NotificationService {
           currentSettings.authorizationStatus == AuthorizationStatus.denied) {
         _permissionRequested = true;
         await prefs.setBool('hasRequestedNotificationPermission', true);
-        final token = await messaging.getToken();
+        final token = await FcmToken.getToken();
         if (token != null) {
           AppState.instance.fcmToken = token;
           await ApiService.instance.updateFcmToken(token);
@@ -548,7 +549,7 @@ class NotificationService {
             '[Notifications] DENIED — no push will arrive on this device');
       }
 
-      final token = await messaging.getToken();
+      final token = await FcmToken.getToken();
       debugPrint('[Notifications] token after permission: ${token != null}');
       if (token != null) {
         AppState.instance.fcmToken = token;

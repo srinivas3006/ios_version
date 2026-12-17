@@ -9,6 +9,7 @@ import '../../models/news_article.dart';
 import '../../utils/share_service.dart';
 import 'share_models.dart';
 import 'share_text_builder.dart';
+import 'share_sheet_origin.dart';
 
 /// The one entry point for sharing anything.
 ///
@@ -25,6 +26,7 @@ class ContentShareService {
   static Future<ShareResult> share(
     ShareContent content, {
     ShareFormat format = ShareFormat.link,
+    Rect? sharePositionOrigin,
   }) async {
     // Privacy is the backend's call; this refuses rather than leaking.
     // An absent canonical URL means the item had no slug or id, so there is
@@ -41,20 +43,29 @@ class ContentShareService {
     try {
       switch (format) {
         case ShareFormat.link:
-          await SharePlus.instance
-              .share(ShareParams(text: ShareTextBuilder.forContent(content)));
-          return ShareResult.shared;
+          final result = await SharePlus.instance.share(ShareParams(
+            text: ShareTextBuilder.forContent(content),
+            sharePositionOrigin:
+                sharePositionOrigin ?? ShareSheetOrigin.resolve(),
+          ));
+          return result.status == ShareResultStatus.dismissed
+              ? ShareResult.cancelled
+              : ShareResult.shared;
 
         case ShareFormat.image:
-          return await _shareImage(content);
+          return await _shareImage(content, sharePositionOrigin);
 
         case ShareFormat.video:
           // No video file is downloaded: the canonical link plays it, and
           // pulling a full video down to hand to the share sheet costs the
           // reader bandwidth for no gain.
-          await SharePlus.instance.share(ShareParams(
-              text: ShareTextBuilder.forMedia(content, ShareFormat.video)));
-          return ShareResult.shared;
+          final result = await SharePlus.instance.share(ShareParams(
+              text: ShareTextBuilder.forMedia(content, ShareFormat.video),
+              sharePositionOrigin:
+                  sharePositionOrigin ?? ShareSheetOrigin.resolve()));
+          return result.status == ShareResultStatus.dismissed
+              ? ShareResult.cancelled
+              : ShareResult.shared;
       }
     } catch (e) {
       debugPrint('[Share] failed: $e');
@@ -71,24 +82,27 @@ class ContentShareService {
     return ShareResult.shared;
   }
 
-  static Future<ShareResult> _shareImage(ShareContent content) async {
+  static Future<ShareResult> _shareImage(
+      ShareContent content, Rect? origin) async {
     if (!content.hasImage) return ShareResult.unavailable;
 
     // Reuses the existing generator: a purpose-built branded card with the
     // mandatory watermark, not a screen capture.
     final article = _asArticle(content);
     // Share preview carries the story text alongside picture and banner.
-    final file =
-        await ShareService.buildPosterFile(article, includeText: true);
+    final file = await ShareService.buildPosterFile(article, includeText: true);
     if (file == null || !await File(file.path).exists()) {
       return ShareResult.failed;
     }
 
-    await SharePlus.instance.share(ShareParams(
+    final result = await SharePlus.instance.share(ShareParams(
       files: [XFile(file.path, mimeType: 'image/png')],
       text: ShareTextBuilder.forMedia(content, ShareFormat.image),
+      sharePositionOrigin: origin ?? ShareSheetOrigin.resolve(),
     ));
-    return ShareResult.shared;
+    return result.status == ShareResultStatus.dismissed
+        ? ShareResult.cancelled
+        : ShareResult.shared;
   }
 
   /// Adapts [ShareContent] to what the existing image generator expects.

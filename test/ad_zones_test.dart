@@ -166,9 +166,14 @@ void main() {
       final home = File('lib/screens/news_feed_tab.dart').readAsStringSync();
       expect(home,
           contains('_breakingStripAds => HomeAds.breakingStrip(_feedAds)'));
-      final strip = home.substring(home.indexOf('if (_homeTopAd != null)'));
-      expect(strip.substring(0, 600),
-          contains('else if (_breakingStripAds.isNotEmpty)'));
+      expect(
+        home,
+        matches(RegExp(
+          r'if \(_homeTopAd != null\)\s+HomeTopAdStrip\([\s\S]*?'
+          r'\)\s+else if \(_breakingStripAds\.isNotEmpty\)\s+'
+          r'RotatingBreakingStrip\(',
+        )),
+      );
       final homeAds = File('lib/core/ads/home_ads.dart').readAsStringSync();
       expect(homeAds,
           contains('ads.where((ad) => ad.isBreakingStrip).toList()'));

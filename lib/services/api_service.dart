@@ -24,6 +24,8 @@ import '../models/poll.dart';
 import '../models/app_notification.dart';
 import '../models/account_deletion_request.dart';
 import 'dio_client.dart';
+import 'fcm_token.dart';
+import 'app_version.dart';
 import 'location_service.dart';
 import 'poll_context.dart';
 import '../state/app_state.dart';
@@ -75,7 +77,7 @@ class ApiService {
         AppState.instance.pushNotificationsEnabled) {
       if (!kIsWeb) {
         try {
-          token = await FirebaseMessaging.instance.getToken();
+          token = await FcmToken.getToken();
           if (token != null && token.isNotEmpty) {
             AppState.instance.fcmToken = token;
           }
@@ -96,13 +98,14 @@ class ApiService {
       }
     }
 
+    final appVersion = await AppVersion.read();
     Map<String, dynamic> buildPayload() => {
           'email': email,
           'password': password,
           'device_id': AppState.instance.deviceId,
           'device_name': 'Mobile Device',
           'device_type': deviceType,
-          'app_version': '1.0.0',
+          'app_version': appVersion,
           if (AppState.instance.pushNotificationsEnabled &&
               token != null &&
               token.isNotEmpty)
@@ -191,9 +194,7 @@ class ApiService {
       await FirebaseMessaging.instance
           .deleteToken()
           .timeout(const Duration(seconds: 10));
-      final t = await FirebaseMessaging.instance
-          .getToken()
-          .timeout(const Duration(seconds: 10));
+      final t = await FcmToken.getToken().timeout(const Duration(seconds: 10));
       if (t != null && t.isNotEmpty) AppState.instance.fcmToken = t;
       return t;
     } catch (e) {
@@ -259,7 +260,7 @@ class ApiService {
     if (token == null || token.isEmpty) {
       if (!kIsWeb) {
         try {
-          token = await FirebaseMessaging.instance.getToken();
+          token = await FcmToken.getToken();
           if (token != null && token.isNotEmpty) {
             AppState.instance.fcmToken = token;
           }
@@ -273,12 +274,13 @@ class ApiService {
     final place = AppState.instance.feedPlace;
 
     try {
+      final appVersion = await AppVersion.read();
       final response =
           await _dio.post('/api/v1/notifications/guest-device/', data: {
         'device_id': devId,
         'device_name': 'Mobile Device',
         'device_type': deviceType,
-        'app_version': '1.0.0',
+        'app_version': appVersion,
         'fcm_token': token,
         if (secret != null && secret.isNotEmpty) 'installation_secret': secret,
         // Only a place the reader really has: the starting Telangana /
