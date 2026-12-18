@@ -31,6 +31,28 @@ class Response:
 
 
 class ReadinessTests(unittest.TestCase):
+    def test_personal_signing_cannot_replace_distribution_entitlements(self):
+        project = (readiness.ROOT / "ios/Runner.xcodeproj/project.pbxproj").read_text()
+        debug = (readiness.ROOT / "ios/Flutter/Debug.xcconfig").read_text()
+        changed = project.replace("CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;",
+                                  'CODE_SIGN_ENTITLEMENTS = "$(VAARADHI_DEBUG_ENTITLEMENTS)";')
+        with self.assertRaisesRegex(ValueError, "Wrong entitlements"):
+            readiness.validate_signing(changed, debug)
+        with self.assertRaisesRegex(ValueError, "Debug must default"):
+            readiness.validate_signing(project, "")
+
+    def test_runner_identity_drift_fails(self):
+        project = (readiness.ROOT / "ios/Runner.xcodeproj/project.pbxproj").read_text()
+        changed = project.replace(f"PRODUCT_BUNDLE_IDENTIFIER = {readiness.BUNDLE};",
+                                  "PRODUCT_BUNDLE_IDENTIFIER = invalid.example;", 1)
+        with self.assertRaisesRegex(ValueError, "Wrong Runner ID"):
+            readiness.validate_signing(changed, "")
+
+    def test_mismatched_firebase_project_fails_without_printing_key(self):
+        with patch.object(readiness.json, "loads", return_value={"project_info": {"project_id": "wrong"}}):
+            with self.assertRaisesRegex(ValueError, "^Firebase project mismatch: PROJECT_ID$"):
+                readiness.validate_local()
+
     def test_local_configuration(self):
         with redirect_stdout(io.StringIO()):
             template = readiness.validate_local()

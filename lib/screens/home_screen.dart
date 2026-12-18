@@ -81,6 +81,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    // iOS owns dismissal of the root application. Keep tab back handling above.
+    if (Theme.of(context).platform == TargetPlatform.iOS) return;
+
     // 2. We are at root (Tab 0). Apply 2-second double-back exit confirmation.
     final now = DateTime.now();
     if (_lastBackPressTime == null ||

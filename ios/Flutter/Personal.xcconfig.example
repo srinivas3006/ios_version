@@ -1,0 +1,5 @@
+// Copy to Personal.local.xcconfig only for a Personal Team device build.
+// Choose your own team locally. Leave Profile and Release untouched.
+CODE_SIGN_STYLE = Automatic
+VAARADHI_DEBUG_ENTITLEMENTS =
+// DEVELOPMENT_TEAM = your Personal Team identifier

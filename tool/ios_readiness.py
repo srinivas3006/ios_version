@@ -22,6 +22,22 @@ def check(condition, message):
         raise ValueError(message)
 
 
+def validate_signing(project, debug):
+    blocks = re.findall(r"isa = XCBuildConfiguration;([^{}]+?)buildSettings = \{(.*?)\};\s*name = (\w+);",
+                        project, re.S)
+    seen = []
+    for _, settings, name in blocks:
+        if "INFOPLIST_FILE = Runner/Info.plist;" not in settings:
+            continue
+        seen.append(name)
+        check(f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE};" in settings, f"Wrong Runner ID in {name}")
+        value = '"$(VAARADHI_DEBUG_ENTITLEMENTS)"' if name == "Debug" else "Runner/Runner.entitlements"
+        check(f"CODE_SIGN_ENTITLEMENTS = {value};" in settings, f"Wrong entitlements in {name}")
+    check(sorted(seen) == ["Debug", "Profile", "Release"], "Expected three Runner configurations")
+    check("VAARADHI_DEBUG_ENTITLEMENTS = Runner/Runner.entitlements" in debug,
+          "Debug must default to full entitlements")
+
+
 def validate_local():
     with (ROOT / "ios/Runner/Info.plist").open("rb") as file:
         info = plistlib.load(file)
@@ -37,6 +53,13 @@ def validate_local():
     with (ROOT / "ios/Runner/GoogleService-Info.plist").open("rb") as file:
         firebase = plistlib.load(file)
     check(firebase["BUNDLE_ID"] == BUNDLE, "Firebase bundle ID differs from Runner")
+    android = json.loads((ROOT / "android/app/google-services.json").read_text(encoding="utf-8"))
+    for ios_key, android_key in (("PROJECT_ID", "project_id"), ("GCM_SENDER_ID", "project_number"),
+                                 ("STORAGE_BUCKET", "storage_bucket")):
+        check(firebase.get(ios_key) and firebase[ios_key] == android["project_info"][android_key],
+              f"Firebase project mismatch: {ios_key}")
+    check(firebase.get("API_KEY") and firebase["GOOGLE_APP_ID"].startswith(
+        f"1:{firebase['GCM_SENDER_ID']}:ios:"), "Missing Firebase API key or invalid iOS App ID")
     callback = "app-" + firebase["GOOGLE_APP_ID"].replace(":", "-")
     check(callback in schemes, "Firebase Phone Auth callback scheme is missing")
     with (ROOT / "ios/Runner/Runner.entitlements").open("rb") as file:
@@ -48,8 +71,13 @@ def validate_local():
     project = (ROOT / "ios/Runner.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
     targets = re.findall(r"IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);", project)
     check(len(targets) >= 3 and all(float(t) >= 15 for t in targets), "Every deployment target must be iOS 15+")
-    check(project.count("CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;") == 3,
-          "All Runner configurations must include entitlements")
+    validate_signing(project, (ROOT / "ios/Flutter/Debug.xcconfig").read_text(encoding="utf-8"))
+    for resource in ("GoogleService-Info.plist", "PrivacyInfo.xcprivacy"):
+        check(project.count(f"{resource} in Resources") == 2, f"Missing Runner resource: {resource}")
+    privacy = plistlib.loads((ROOT / "ios/Runner/PrivacyInfo.xcprivacy").read_bytes())
+    check(any(item["NSPrivacyAccessedAPIType"] == "NSPrivacyAccessedAPICategoryUserDefaults"
+              and "CA92.1" in item["NSPrivacyAccessedAPITypeReasons"]
+              for item in privacy["NSPrivacyAccessedAPITypes"]), "Missing app preferences reason")
     check("VideoWatermarkBridge.swift in Sources" in project, "Video bridge is not compiled by Runner")
     aasa = json.loads((ROOT / "docs/ios/apple-app-site-association").read_text(encoding="utf-8"))
     details = aasa["applinks"]["details"]

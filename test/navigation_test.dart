@@ -191,6 +191,38 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     });
 
+    testWidgets('iOS root back stays on Home without requesting app exit',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var exits = 0;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemNavigator.pop') exits++;
+        return null;
+      });
+      addTearDown(() =>
+          messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: const HomeScreen(),
+      ));
+      await tester.pump();
+      final root = tester.widget<PopScope>(
+          find.byWidgetPredicate((widget) => widget is PopScope).first);
+      expect(root.onPopInvokedWithResult, isNotNull);
+      for (var i = 0; i < 2; i++) {
+        root.onPopInvokedWithResult?.call(false, null);
+        await tester.pump();
+        expect(find.byType(SnackBar), findsNothing);
+      }
+      expect(exits, 0);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
     testWidgets(
         'Second back within 2 seconds at root calls SystemNavigator.pop',
         (WidgetTester tester) async {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vaaradhi/core/navigation/app_navigator.dart';
 import 'package:vaaradhi/core/navigation/notification_navigation_gate.dart';
 import 'package:vaaradhi/core/network/dio_client.dart';
 import 'package:vaaradhi/models/news_article.dart';
@@ -111,10 +112,13 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    // Widget pumps advance fake time, but pushSafe uses a real-time debounce.
+    AppNavigator.resetDebounce();
     NotificationNavigationGate.instance.reset();
   });
 
   tearDown(() {
+    AppNavigator.resetDebounce();
     NotificationNavigationGate.instance.reset();
   });
 
@@ -257,6 +261,7 @@ void main() {
     Future<void> pumpHome(WidgetTester tester, {required bool openOnStart}) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(() => tester.view.resetPhysicalSize());
 
       ApiClient.instance.dio.httpClientAdapter =

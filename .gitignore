@@ -51,6 +51,13 @@ app.*.map.json
 *.jks
 *.keystore
 
+# Keep Apple signing material and per-developer settings out of source control.
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+/ios/Flutter/Personal.local.xcconfig
+
 # Temporary local media & screenshots
 WhatsApp Image *.jpeg
 WhatsApp Image *.jpg
